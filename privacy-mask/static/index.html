@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PrivacyMask AI | ライブモニター</title>
+<style>
+  :root {
+    --bg: #050D1A;
+    --sidebar-bg: #070F1E;
+    --panel-bg: #0A1626;
+    --border: #16243a;
+    --accent: #00D4FF;
+    --accent-soft: rgba(0, 212, 255, 0.10);
+    --text: #E6F1FF;
+    --text-dim: #6B7E99;
+    --text-faint: #3E5070;
+    --ok: #00E676;
+    --danger: #FF5370;
+    --mode-color: #7C4DFF;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Segoe UI", "Hiragino Sans", "Helvetica Neue", Arial, sans-serif;
+  }
+
+  html, body {
+    height: 100%;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  /* SVGアイコン定義 (絵文字は使用せずベクターアイコンで統一) */
+  .icon-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+
+  .icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .icon-sm {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* ------------------- App Shell ------------------- */
+  .app {
+    display: grid;
+    grid-template-columns: 272px 1fr;
+    height: 100vh;
+  }
+
+  /* ------------------- Sidebar ------------------- */
+  .sidebar {
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 18px 14px;
+  }
+
+  .brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    border: 1px solid rgba(0, 212, 255, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+  }
+
+  .brand-icon .icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .brand-name {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .brand-name .accent {
+    color: var(--accent);
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  /* 導入先企業のロゴ・名称を表示する領域 (要カスタマイズ) */
+  .brand-client {
+    margin: 0 18px 16px;
+    padding: 10px 12px;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    font-size: 11px;
+    color: var(--text-dim);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-client-name {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .sidebar-section {
+    padding: 14px 18px;
+    border-top: 1px solid var(--border);
+  }
+
+  .sidebar-heading {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    font-weight: 700;
+  }
+
+  .status-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    padding: 5px 0;
+  }
+
+  .status-row.cloud-row {
+    color: var(--ok);
+  }
+
+  .status-row.cloud-row .icon {
+    color: var(--ok);
+  }
+
+  .camera-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .camera-item .icon {
+    color: var(--accent);
+  }
+
+  .camera-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .camera-name {
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .camera-location {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 1px;
+  }
+
+  /* イベントログ (映像は保存せず、検知メタデータのみ表示) */
+  .events-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .events-section .sidebar-heading {
+    flex: 0 0 auto;
+  }
+
+  .event-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-right: 2px;
+  }
+
+  .event-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.02);
+    border-left: 3px solid var(--text-faint);
+    font-size: 12px;
+  }
+
+  .event-item.event-detection {
+    border-left-color: var(--accent);
+  }
+
+  .event-item.event-mode {
+    border-left-color: var(--mode-color);
+  }
+
+  .event-item.event-system {
+    border-left-color: var(--text-dim);
+  }
+
+  .event-time {
+    color: var(--text-dim);
+    font-size: 10px;
+    font-family: "SF Mono", "Consolas", monospace;
+  }
+
+  .event-message {
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  .event-empty {
+    color: var(--text-faint);
+    font-size: 12px;
+    padding: 8px 0;
+  }
+
+  .sidebar-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--text-faint);
+    line-height: 1.6;
+  }
+
+  /* ------------------- Main ------------------- */
+  .main {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .topbar-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .topbar-title h1 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 14px;
+    border: 1px solid var(--danger);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--danger);
+    background: rgba(255, 83, 112, 0.08);
+  }
+
+  .live-badge .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--danger);
+    box-shadow: 0 0 0 0 rgba(255, 83, 112, 0.7);
+    animation: pulse 1.4s infinite;
+  }
+
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 83, 112, 0.7); }
+    70% { box-shadow: 0 0 0 8px rgba(255, 83, 112, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 83, 112, 0); }
+  }
+
+  .mode-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+
+  .mode-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+    margin-right: 4px;
+  }
+
+  .mode-btn {
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    letter-spacing: 0.04em;
+  }
+
+  .mode-btn:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .mode-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 16px rgba(0, 212, 255, 0.2);
+  }
+
+  .clock {
+    font-family: "SF Mono", "Consolas", monospace;
+    font-size: 13px;
+    color: var(--text-dim);
+    letter-spacing: 0.04em;
+    min-width: 190px;
+    text-align: right;
+  }
+
+  /* ------------------- Video Area ------------------- */
+  .video-area {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    padding: 18px 24px;
+    overflow: hidden;
+    gap: 0;
+  }
+
+  .panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .panel-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tag {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    letter-spacing: 0.06em;
+  }
+
+  .tag.accent-tag {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .video-wrap {
+    position: relative;
+    flex: 1;
+    background: #000;
+    display: flex;
+    min-height: 0;
+  }
+
+  .video-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .video-overlay-time {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    font-family: "SF Mono", "Consolas", monospace;
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.02em;
+  }
+
+  .video-overlay-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: "SF Mono", "Consolas", monospace;
+    transition: all 0.2s ease;
+  }
+
+  .video-overlay-badge.active {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: rgba(0, 212, 255, 0.15);
+  }
+
+  .video-overlay-badge .icon {
+    color: inherit;
+  }
+
+  /* AI処理コネクター */
+  .connector {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 130px;
+    flex-shrink: 0;
+    gap: 10px;
+    padding: 0 6px;
+  }
+
+  .connector-line {
+    width: 2px;
+    flex: 1;
+    min-height: 16px;
+    background: linear-gradient(var(--border), var(--accent), var(--border));
+  }
+
+  .connector-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent);
+    text-align: center;
+    letter-spacing: 0.08em;
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 10px 6px;
+    background: var(--accent-soft);
+    line-height: 1.5;
+  }
+
+  .connector-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: blink 1.2s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.25; }
+  }
+
+  /* ------------------- Status Bar ------------------- */
+  .status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px;
+    align-items: center;
+    padding: 12px 24px;
+    border-top: 1px solid var(--border);
+    background: #08121f;
+    font-size: 13px;
+  }
+
+  .status-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-dim);
+  }
+
+  .status-item .value {
+    color: var(--text);
+    font-weight: 700;
+    font-size: 16px;
+    font-family: "SF Mono", "Consolas", monospace;
+  }
+
+  .status-item.cloud {
+    margin-left: auto;
+    color: var(--ok);
+  }
+
+  .status-item.cloud .icon {
+    color: var(--ok);
+  }
+
+  .status-item.cloud strong {
+    color: var(--ok);
+  }
+
+  .conn-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-faint);
+    flex-shrink: 0;
+  }
+
+  .conn-dot.ok {
+    background: var(--ok);
+    box-shadow: 0 0 6px var(--ok);
+  }
+
+  .conn-dot.bad {
+    background: var(--danger);
+    box-shadow: 0 0 6px var(--danger);
+  }
+
+  /* ------------------- Responsive ------------------- */
+  @media (max-width: 1024px) {
+    .app {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr;
+      height: auto;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .events-section {
+      max-height: 220px;
+    }
+
+    .video-area {
+      flex-direction: column;
+    }
+
+    .connector {
+      width: 100%;
+      flex-direction: row;
+      padding: 10px 0;
+    }
+
+    .connector-line {
+      width: auto;
+      height: 2px;
+      flex: 1;
+      background: linear-gradient(90deg, var(--border), var(--accent), var(--border));
+    }
+
+    .clock {
+      text-align: left;
+      min-width: 0;
+    }
+
+    .mode-bar {
+      margin-left: 0;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- SVGアイコン定義 (絵文字未使用・ベクターアイコンで統一) -->
+<svg class="icon-defs" aria-hidden="true">
+  <symbol id="icon-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z"/>
+    <path d="M9 12l2 2 4-5"/>
+  </symbol>
+  <symbol id="icon-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="6" width="13" height="12" rx="2"/>
+    <circle cx="9.5" cy="12" r="3"/>
+    <path d="M16 10l5-2.5v9L16 14z"/>
+  </symbol>
+  <symbol id="icon-person" viewBox="0 0 24 24" fill="currentColor">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/>
+  </symbol>
+  <symbol id="icon-cloud-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 16a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5-1.5A4.5 4.5 0 0 0 6 16h12z"/>
+    <path d="M3 3l18 18"/>
+  </symbol>
+</svg>
+
+<div class="app">
+  <!-- ============ サイドバー ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg class="icon"><use href="#icon-shield"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">PrivacyMask <span class="accent">AI</span></div>
+        <div class="brand-sub">AIプライバシー保護監視システム</div>
+      </div>
+    </div>
+
+    <!--
+      導入先企業のロゴ・名称を表示する領域です。
+      画像ロゴを使用する場合は app/main.py に StaticFiles マウントを追加し、
+      <img src="/static/client-logo.png" class="brand-client-logo"> 等に置き換えてください。
+    -->
+    <div class="brand-client">
+      <span>導入先</span>
+      <span class="brand-client-name">―――― 様</span>
+    </div>
+
+    <div class="sidebar-section">
+      <h2 class="sidebar-heading">システム状態</h2>
+      <div class="status-row">
+        <span class="conn-dot" id="dot-camera"></span>
+        <span>カメラ接続</span>
+      </div>
+      <div class="status-row">
+        <span class="conn-dot" id="dot-model"></span>
+        <span>AIモデル</span>
+      </div>
+      <div class="status-row cloud-row">
+        <svg class="icon icon-sm"><use href="#icon-cloud-off"/></svg>
+        <span>クラウド送信：なし</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h2 class="sidebar-heading">監視カメラ</h2>
+      <div class="camera-item">
+        <svg class="icon"><use href="#icon-camera"/></svg>
+        <div class="camera-info">
+          <div class="camera-name">CAM-01</div>
+          <div class="camera-location">設置場所：未設定</div>
+        </div>
+        <span class="conn-dot" id="dot-cam-item"></span>
+      </div>
+    </div>
+
+    <div class="sidebar-section events-section">
+      <h2 class="sidebar-heading">検知ログ</h2>
+      <div class="event-list" id="event-list">
+        <div class="event-empty">イベントを取得中...</div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      生映像・検知データは外部送信・保存されません。<br>
+      検知ログはメタデータのみメモリ上に保持されます。
+    </div>
+  </aside>
+
+  <!-- ============ メインエリア ============ -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1>ライブモニター</h1>
+        <span class="live-badge"><span class="dot"></span>LIVE</span>
+      </div>
+
+      <div class="mode-bar">
+        <span class="mode-label">匿名化モード</span>
+        <button class="mode-btn active" data-mode="mosaic">モザイク</button>
+        <button class="mode-btn" data-mode="silhouette">シルエット</button>
+        <button class="mode-btn" data-mode="skeleton">スケルトン</button>
+      </div>
+
+      <div class="clock" id="clock">----/--/--(-) --:--:--</div>
+    </header>
+
+    <section class="video-area">
+      <div class="panel raw">
+        <div class="panel-label">
+          <span>RAW VIDEO</span>
+          <span class="tag">入力映像</span>
+        </div>
+        <div class="video-wrap">
+          <img src="/raw_feed" alt="生映像 (CAM-01)">
+          <div class="video-overlay-time" id="overlay-time-raw">CAM-01</div>
+        </div>
+      </div>
+
+      <div class="connector">
+        <div class="connector-line"></div>
+        <div class="connector-badge">
+          <span class="connector-dot"></span>
+          AI<br>匿名化処理
+        </div>
+        <div class="connector-line"></div>
+      </div>
+
+      <div class="panel processed">
+        <div class="panel-label">
+          <span>AI-PROCESSED VIDEO</span>
+          <span class="tag accent-tag">匿名化済み</span>
+        </div>
+        <div class="video-wrap">
+          <img src="/processed_feed" alt="AI加工映像 (CAM-01)">
+          <div class="video-overlay-time" id="overlay-time-processed">CAM-01 (AI MASKED)</div>
+          <div class="video-overlay-badge" id="person-badge">
+            <svg class="icon icon-sm"><use href="#icon-person"/></svg>
+            <span id="person-count">0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="status-bar">
+      <div class="status-item">
+        <span>検知人数</span>
+        <span class="value" id="stat-persons">0</span>
+        <span>人</span>
+      </div>
+      <div class="status-item">
+        <span>FPS</span>
+        <span class="value" id="stat-fps">0.0</span>
+      </div>
+      <div class="status-item">
+        <span>遅延</span>
+        <span class="value" id="stat-latency">0</span>
+        <span>ms</span>
+      </div>
+      <div class="status-item">
+        <span>モード</span>
+        <span class="value" id="stat-mode">-</span>
+      </div>
+      <div class="status-item cloud">
+        <svg class="icon icon-sm"><use href="#icon-cloud-off"/></svg>
+        <span>クラウド送信：<strong>なし（完全ローカル処理）</strong></span>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<script>
+  const DAY_NAMES = ["日", "月", "火", "水", "木", "金", "土"];
+
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  function formatDateTime(d) {
+    const date = `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}(${DAY_NAMES[d.getDay()]})`;
+    const time = `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+    return `${date} ${time}`;
+  }
+
+  function updateClock() {
+    const text = formatDateTime(new Date());
+    document.getElementById("clock").textContent = text;
+    document.getElementById("overlay-time-raw").textContent = `CAM-01  ${text}`;
+    document.getElementById("overlay-time-processed").textContent = `CAM-01 (AI MASKED)  ${text}`;
+  }
+
+  const modeButtons = document.querySelectorAll(".mode-btn");
+
+  function setActiveButton(mode) {
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === mode);
+    });
+  }
+
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const mode = btn.dataset.mode;
+      setActiveButton(mode);
+      try {
+        await fetch("/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode }),
+        });
+        pollEvents();
+      } catch (err) {
+        console.error("Failed to update mode", err);
+      }
+    });
+  });
+
+  function setDot(id, ok) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove("ok", "bad");
+    el.classList.add(ok ? "ok" : "bad");
+  }
+
+  async function pollStats() {
+    try {
+      const res = await fetch("/stats");
+      if (!res.ok) throw new Error("bad response");
+      const data = await res.json();
+
+      document.getElementById("stat-persons").textContent = data.persons;
+      document.getElementById("stat-fps").textContent = data.fps.toFixed(1);
+      document.getElementById("stat-latency").textContent = data.latency_ms.toFixed(0);
+      document.getElementById("stat-mode").textContent = data.mode;
+
+      document.getElementById("person-count").textContent = data.persons;
+      document.getElementById("person-badge").classList.toggle("active", data.persons > 0);
+
+      setActiveButton(data.mode);
+    } catch (err) {
+      console.error("stats error", err);
+    }
+  }
+
+  async function pollHealth() {
+    try {
+      const res = await fetch("/health");
+      if (!res.ok) throw new Error("bad response");
+      const data = await res.json();
+      setDot("dot-camera", data.camera);
+      setDot("dot-model", data.model);
+      setDot("dot-cam-item", data.camera);
+    } catch (err) {
+      setDot("dot-camera", false);
+      setDot("dot-model", false);
+      setDot("dot-cam-item", false);
+    }
+  }
+
+  async function pollEvents() {
+    try {
+      const res = await fetch("/events");
+      if (!res.ok) throw new Error("bad response");
+      const data = await res.json();
+      const list = document.getElementById("event-list");
+
+      if (!data.events || data.events.length === 0) {
+        list.innerHTML = '<div class="event-empty">イベントはまだありません</div>';
+        return;
+      }
+
+      list.innerHTML = "";
+      for (const ev of data.events) {
+        const item = document.createElement("div");
+        item.className = `event-item event-${ev.type}`;
+
+        const time = document.createElement("span");
+        time.className = "event-time";
+        time.textContent = ev.time;
+
+        const msg = document.createElement("span");
+        msg.className = "event-message";
+        msg.textContent = ev.message;
+
+        item.append(time, msg);
+        list.appendChild(item);
+      }
+    } catch (err) {
+      console.error("events error", err);
+    }
+  }
+
+  updateClock();
+  pollStats();
+  pollHealth();
+  pollEvents();
+
+  setInterval(updateClock, 1000);
+  setInterval(pollStats, 1000);
+  setInterval(pollHealth, 3000);
+  setInterval(pollEvents, 2000);
+</script>
+
+</body>
+</html>

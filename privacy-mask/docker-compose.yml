@@ -1,0 +1,10 @@
+services:
+  privacy-mask:
+    build: .
+    ports:
+      - "8000:8000"
+    devices:
+      - /dev/video0:/dev/video0  # ウェブカメラ
+    restart: unless-stopped
+    volumes:
+      - ./models:/app/models     # モデルファイルのキャッシュ
